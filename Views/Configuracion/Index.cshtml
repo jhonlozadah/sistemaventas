@@ -1,0 +1,258 @@
+﻿@model List<Inventario.Models.Configuracion>
+
+@{
+    ViewBag.Title = "Configuración del Sistema";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+
+    string GetValor(string name)
+        => Model.FirstOrDefault(x => x.NombreParametro == name)?.Valor ?? "";
+
+    // Valores actuales (con defaults)
+    var vNombreEmpresa           = GetValor("NombreEmpresa");
+    var vCorreoSistema           = GetValor("CorreoSistema");
+    var vMoneda                  = GetValor("Moneda");
+    var vFormatoFecha            = GetValor("FormatoFecha");
+    var vTheme                   = GetValor("Theme");
+    var vColorPrimario           = string.IsNullOrWhiteSpace(GetValor("ColorPrimario")) ? "#0d6efd" : GetValor("ColorPrimario");
+    var vItemsPerPage            = string.IsNullOrWhiteSpace(GetValor("ItemsPerPage")) ? "10" : GetValor("ItemsPerPage");
+    var vStockMinGlobal          = string.IsNullOrWhiteSpace(GetValor("StockMinimoGlobal")) ? "5" : GetValor("StockMinimoGlobal");
+    var vPermitirVentaSinStock   = string.IsNullOrWhiteSpace(GetValor("PermitirVentaSinStock")) ? "false" : GetValor("PermitirVentaSinStock");
+    var vAlertaAvanzada          = string.IsNullOrWhiteSpace(GetValor("AlertaAvanzada")) ? "3" : GetValor("AlertaAvanzada");
+    var vSesionTimeout           = string.IsNullOrWhiteSpace(GetValor("SesionTimeout")) ? "30" : GetValor("SesionTimeout");
+    var vNotificacionesActivas   = string.IsNullOrWhiteSpace(GetValor("NotificacionesActivas")) ? "true" : GetValor("NotificacionesActivas");
+}
+
+<div class="container-fluid mt-4">
+
+    <h2 class="fw-bold text-primary mb-4">
+        <i class="bi bi-gear"></i> Configuración del Sistema
+    </h2>
+
+    <!-- TABS -->
+    <ul class="nav nav-tabs mb-3" id="configTabs">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#general">General</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#interfaz">Interfaz y Diseño</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#inventario">Inventario</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#seguridad">Seguridad</a>
+        </li>
+    </ul>
+
+    <div class="tab-content card shadow-sm border-0 p-4">
+
+        <!-- ========= GENERAL ========= -->
+        <div class="tab-pane fade show active" id="general">
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Nombre de la Empresa</label>
+                    <input id="NombreEmpresa" class="form-control" value="@vNombreEmpresa" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Correo del Sistema</label>
+                    <input id="CorreoSistema" type="email" class="form-control" value="@vCorreoSistema" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Moneda</label>
+                    <select id="Moneda" class="form-select">
+                        <option value="PEN" selected="@(vMoneda == "PEN")">PEN (S/)</option>
+                        <option value="USD" selected="@(vMoneda == "USD")">USD ($)</option>
+                        <option value="EUR" selected="@(vMoneda == "EUR")">EUR (€)</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Formato de Fecha</label>
+                    <select id="FormatoFecha" class="form-select">
+                        <option value="dd/MM/yyyy" selected="@(vFormatoFecha == "dd/MM/yyyy")">dd/MM/yyyy</option>
+                        <option value="MM/dd/yyyy" selected="@(vFormatoFecha == "MM/dd/yyyy")">MM/dd/yyyy</option>
+                        <option value="yyyy-MM-dd" selected="@(vFormatoFecha == "yyyy-MM-dd")">yyyy-MM-dd</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="guardarGeneral()">
+                <i class="bi bi-save"></i> Guardar cambios
+            </button>
+        </div>
+
+        <!-- ========= INTERFAZ ========= -->
+        <div class="tab-pane fade" id="interfaz">
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Tema</label>
+                    <select id="Theme" class="form-select">
+                        <option value="light" selected="@(vTheme == "light")">Claro</option>
+                        <option value="dark" selected="@(vTheme == "dark")">Oscuro</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Color principal</label>
+                    <input id="ColorPrimario" type="color" class="form-control form-control-color" value="@vColorPrimario" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Items por página (tablas)</label>
+                    <input id="ItemsPerPage" type="number" min="5" class="form-control" value="@vItemsPerPage" />
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="guardarInterfaz()">
+                <i class="bi bi-save"></i> Guardar cambios
+            </button>
+        </div>
+
+        <!-- ========= INVENTARIO ========= -->
+        <div class="tab-pane fade" id="inventario">
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Stock mínimo global</label>
+                    <input id="StockMinimoGlobal" type="number" min="1" class="form-control" value="@vStockMinGlobal" />
+                    <small class="text-muted">Valor usado por defecto en nuevos productos.</small>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Permitir venta sin stock</label>
+                    <select id="PermitirVentaSinStock" class="form-select">
+                        <option value="true" selected="@(vPermitirVentaSinStock == "true")">Sí</option>
+                        <option value="false" selected="@(vPermitirVentaSinStock == "false")">No</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Nivel alerta avanzada</label>
+                    <input id="AlertaAvanzada" type="number" min="1" class="form-control" value="@vAlertaAvanzada" />
+                    <small class="text-muted">Si el stock es menor o igual a este valor se marca como crítico.</small>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="guardarInventario()">
+                <i class="bi bi-save"></i> Guardar cambios
+            </button>
+        </div>
+
+        <!-- ========= SEGURIDAD ========= -->
+        <div class="tab-pane fade" id="seguridad">
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Tiempo de sesión (minutos)</label>
+                    <input id="SesionTimeout" type="number" min="5" class="form-control" value="@vSesionTimeout" />
+                    <small class="text-muted">Requiere reiniciar la aplicación para aplicarse.</small>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Notificaciones en el panel</label>
+                    <select id="NotificacionesActivas" class="form-select">
+                        <option value="true" selected="@(vNotificacionesActivas == "true")">Activadas</option>
+                        <option value="false" selected="@(vNotificacionesActivas == "false")">Desactivadas</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-warning" onclick="guardarSeguridad()">
+                <i class="bi bi-save"></i> Guardar cambios
+            </button>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts{
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // Guarda un parámetro individual (devuelve una promesa)
+        function guardarParametro(nombre, valor) {
+            return $.ajax({
+                url: "/Configuracion/Guardar",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify({ NombreParametro: nombre, Valor: valor })
+            });
+        }
+
+        function mostrarResultado(results) {
+            const huboError = results.some(r => !r.success);
+
+            if (huboError) {
+                const mensaje = results.find(r => !r.success).message;
+                Swal.fire("Error", mensaje, "error");
+            } else {
+                Swal.fire("Guardado", "Configuraciones actualizadas correctamente.", "success")
+                    .then(() => {
+                        // Opcional: recargar para aplicar tema/colores
+                        location.reload();
+                    });
+            }
+        }
+        // ====== GUARDAR: pestaña General ======
+        function guardarGeneral() {
+            const reqs = [
+                guardarParametro("NombreEmpresa",  $("#NombreEmpresa").val()),
+                guardarParametro("CorreoSistema",  $("#CorreoSistema").val()),
+                guardarParametro("Moneda",        $("#Moneda").val()),
+                guardarParametro("FormatoFecha",  $("#FormatoFecha").val())
+            ];
+
+            $.when.apply($, reqs).done(function () {
+                const results = Array.from(arguments).map(a => a[0]);
+                mostrarResultado(results);
+            });
+        }
+
+        // ====== GUARDAR: pestaña Interfaz ======
+        function guardarInterfaz() {
+            const reqs = [
+                guardarParametro("Theme",         $("#Theme").val()),
+                guardarParametro("ColorPrimario", $("#ColorPrimario").val()),
+                guardarParametro("ItemsPerPage",  $("#ItemsPerPage").val())
+            ];
+
+            $.when.apply($, reqs).done(function () {
+                const results = Array.from(arguments).map(a => a[0]);
+                mostrarResultado(results);
+            });
+        }
+
+        // ====== GUARDAR: pestaña Inventario ======
+        function guardarInventario() {
+            const reqs = [
+                guardarParametro("StockMinimoGlobal",        $("#StockMinimoGlobal").val()),
+                guardarParametro("PermitirVentaSinStock",    $("#PermitirVentaSinStock").val()),
+                guardarParametro("AlertaAvanzada",           $("#AlertaAvanzada").val())
+            ];
+
+            $.when.apply($, reqs).done(function () {
+                const results = Array.from(arguments).map(a => a[0]);
+                mostrarResultado(results);
+            });
+        }
+
+        // ====== GUARDAR: pestaña Seguridad ======
+        function guardarSeguridad() {
+            const reqs = [
+                guardarParametro("SesionTimeout",        $("#SesionTimeout").val()),
+                guardarParametro("NotificacionesActivas",$("#NotificacionesActivas").val())
+            ];
+
+            $.when.apply($, reqs).done(function () {
+                const results = Array.from(arguments).map(a => a[0]);
+                mostrarResultado(results);
+            });
+        }
+    </script>
+}

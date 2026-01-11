@@ -1,0 +1,211 @@
+﻿@{
+    string theme = ViewBag.Theme as string ?? "light";
+    string colorPrimario = ViewBag.ColorPrimario as string ?? "#0d6efd";
+}
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Panel de Administración</title>
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-color: @colorPrimario;
+            --bg-light: #f4f6f9;
+            --bg-dark: #121212;
+            --text-light: #e9ecef;
+            --text-dark: #212529;
+        }
+
+        body {
+            background-color: @(theme == "dark" ? "var(--bg-dark)" : "var(--bg-light)");
+            color: @(theme == "dark" ? "var(--text-light)" : "var(--text-dark)");
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            position: fixed;
+            top: 56px;
+            left: 0;
+            height: 100%;
+            background-color: var(--primary-color);
+            padding-top: 1rem;
+            color: white;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            position: fixed;
+            top: 56px;
+            left: 0;
+            height: 100%;
+            background-color: #0d6efd;
+            padding-top: 1rem;
+            color: white;
+        }
+
+        .alerta-campana {
+            animation: parpadeo 1s infinite;
+        }
+
+        @@keyframes parpadeo {
+            0%, 50%, 100%
+
+        {
+            color: #dc3545;
+        }
+
+        25%, 75% {
+            color: #ffc107;
+        }
+
+        }
+
+        .sidebar a {
+            color: #e2e6ea;
+            text-decoration: none;
+            display: block;
+            padding: 10px 20px;
+        }
+
+            .sidebar a:hover {
+                background-color: #0b5ed7;
+                color: #fff;
+            }
+
+        .content {
+            margin-left: 260px;
+            padding: 20px;
+        }
+
+        .navbar {
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            color: #0d6efd;
+            font-weight: bold;
+        }
+
+        .welcome-text {
+            font-size: 1.1rem;
+            color: #333;
+        }
+    </style>
+</head>
+<body class="@(theme == "dark" ? "theme-dark" : "theme-light")">
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/Dashboard">Inventario Interno</a>
+            <div class="d-flex">
+                <span class="welcome-text me-3">👋 Bienvenido, <strong>@ViewBag.NombreCompleto</strong></span>
+
+                <!-- 🔔 Notificaciones -->
+                @if (ViewBag.Notificaciones != null && ((List<dynamic>)ViewBag.Notificaciones).Count > 0)
+                {
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light position-relative @( ((List<dynamic>)ViewBag.Notificaciones).Any(n => n.Tipo == "error") ? "alerta-campana" : "" )"
+                                type="button" id="notificacionesDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell-fill fs-5"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                @(((List<dynamic>)ViewBag.Notificaciones).Count)
+                            </span>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notificacionesDropdown" style="width: 320px; max-height: 400px; overflow-y: auto;">
+                            @foreach (var n in (List<dynamic>)ViewBag.Notificaciones)
+                            {
+                                if (n.Tipo == "error")
+                                {
+                                    <li class="list-group-item text-danger fw-bold border-0"><i class="bi bi-exclamation-triangle-fill"></i> @n.Mensaje</li>
+                                }
+                                else if (n.Tipo == "warning")
+                                {
+                                    <li class="list-group-item text-warning fw-semibold border-0"><i class="bi bi-exclamation-circle"></i> @n.Mensaje</li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="dropdown me-3">
+                        <button class="btn btn-light position-relative" type="button" disabled>
+                            <i class="bi bi-bell text-muted fs-5"></i>
+                        </button>
+                    </div>
+                }
+
+                <a class="btn btn-outline-danger btn-sm" href="/Login/Logout"><i class="bi bi-box-arrow-right"></i> Salir</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="sidebar">
+        <h5 class="text-center mb-4">Menú Principal</h5>
+        <a href="/Dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
+        <a href="/Categorias"><i class="bi bi-tags"></i> Categorías</a>
+        <a href="/Productos"><i class="bi bi-box-seam"></i> Productos</a>
+        <a href="/Proveedores"><i class="bi bi-truck"></i> Proveedores</a>
+        <a href="/Clientes"><i class="bi bi-person-lines-fill"></i> Clientes</a>
+        <a href="/Ventas"><i class="bi bi-cart-check"></i> Ventas</a>
+        <a href="/Reportes"><i class="bi bi-clipboard-data"></i> Reportes</a>
+        <a href="/UsuariosAdministradores"><i class="bi bi-person-badge"></i> Usuarios</a>
+        <a href="/Movimientos"><i class="bi bi-tags"></i> Movimientos</a>
+        <a href="/Bitacora"><i class="bi bi-clipboard-data"></i> Bitácora</a>
+        <a href="/Configuracion"><i class="bi bi-gear"></i> Configuración</a>
+    </div>
+
+    <main class="content">
+        @RenderBody()
+    </main>
+
+    <!-- ✅ Toasts globales -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 1100">
+        <div id="liveToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function showToast(message, type = "info") {
+            const toastEl = document.getElementById('liveToast');
+            const toastBody = toastEl.querySelector('.toast-body');
+            toastBody.innerText = message;
+
+            toastEl.classList.remove("bg-success", "bg-danger", "bg-warning", "bg-info", "text-dark");
+
+            switch (type) {
+                case "success": toastEl.classList.add("bg-success"); break;
+                case "error": toastEl.classList.add("bg-danger"); break;
+                case "warning": toastEl.classList.add("bg-warning", "text-dark"); break;
+                default: toastEl.classList.add("bg-info");
+            }
+
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

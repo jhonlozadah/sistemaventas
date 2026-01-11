@@ -1,0 +1,234 @@
+﻿@{
+    ViewBag.Title = "Gestión de Proveedores";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-truck"></i> Proveedores</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalProveedor" onclick="limpiarFormulario()">
+            <i class="bi bi-plus-circle"></i> Nuevo Proveedor
+        </button>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input type="text" id="txtBusqueda" class="form-control" placeholder="Buscar por nombre, RUC, correo o teléfono..." />
+        </div>
+        <div class="col-md-4">
+            <select id="filtroEstado" class="form-select">
+                <option value="todos">Todos</option>
+                <option value="activos">Activos</option>
+                <option value="inactivos">Inactivos</option>
+            </select>
+        </div>
+        <div class="col-md-2 text-end">
+            <button class="btn btn-outline-primary w-100" onclick="cargarProveedores()">Buscar</button>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-striped align-middle" id="tablaProveedores">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Razón Social</th>
+                        <th>RUC</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th>Estado</th>
+                        <th>Fecha Registro</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <nav>
+                <ul class="pagination justify-content-end mt-3" id="paginacion"></ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalProveedor" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Proveedor</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idProveedor" />
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Razón Social</label>
+                        <input type="text" id="razonSocial" class="form-control" required />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">RUC</label>
+                        <input type="text" id="ruc" class="form-control" maxlength="20" required />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" id="telefono" class="form-control" maxlength="20" required />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Correo</label>
+                        <input type="email" id="correo" class="form-control" required />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Dirección</label>
+                        <input type="text" id="direccion" class="form-control" required />
+                    </div>
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" id="estado" class="form-check-input" checked />
+                    <label class="form-check-label">Activo</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarProveedor()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let paginaActual = 1;
+
+        $(document).ready(function () {
+            cargarProveedores();
+        });
+
+        function cargarProveedores(pagina = 1) {
+            const busqueda = $("#txtBusqueda").val();
+            const estado = $("#filtroEstado").val();
+
+            $.get("/Proveedores/Listar", { busqueda, estado, pagina }, function (res) {
+                const tbody = $("#tablaProveedores tbody");
+                tbody.empty();
+
+                if (res.data.length === 0) {
+                    tbody.append(`<tr><td colspan="7" class="text-center text-muted">No se encontraron proveedores</td></tr>`);
+                    $("#paginacion").empty();
+                    return;
+                }
+
+                res.data.forEach(p => {
+                    tbody.append(`
+                        <tr>
+                            <td>${p.razonSocial}</td>
+                            <td>${p.ruc ?? '-'}</td>
+                            <td>${p.telefono ?? '-'}</td>
+                            <td>${p.correo ?? '-'}</td>
+                            <td>${p.estado}</td>
+                            <td>${p.fechaRegistro}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-primary me-1" onclick="editarProveedor(${p.idProveedor}, '${p.razonSocial}', '${p.ruc ?? ''}', '${p.telefono ?? ''}', '${p.correo ?? ''}', '${p.direccion ?? ''}', '${p.estado}')"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="eliminarProveedor(${p.idProveedor})"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                renderPaginacion(res.totalPaginas, res.paginaActual);
+            });
+        }
+
+        function renderPaginacion(totalPaginas, actual) {
+            const pag = $("#paginacion");
+            pag.empty();
+            for (let i = 1; i <= totalPaginas; i++) {
+                pag.append(`<li class="page-item ${i === actual ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="cargarProveedores(${i})">${i}</a></li>`);
+            }
+        }
+
+        function limpiarFormulario() {
+            $("#idProveedor, #razonSocial, #ruc, #telefono, #correo, #direccion").val("");
+            $("#estado").prop("checked", true);
+        }
+
+        function guardarProveedor() {
+            const proveedor = {
+                IdProveedor: $("#idProveedor").val() || 0,
+                RazonSocial: $("#razonSocial").val(),
+                RUC: $("#ruc").val(),
+                Telefono: $("#telefono").val(),
+                Correo: $("#correo").val(),
+                Direccion: $("#direccion").val(),
+                Estado: $("#estado").is(":checked")
+            };
+
+            const url = proveedor.IdProveedor == 0 ? "/Proveedores/Crear" : "/Proveedores/Editar";
+
+            $.ajax({
+                url,
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(proveedor),
+                success: res => {
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "✔ Operación exitosa" : "❌ Error",
+                        text: res.message,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+
+                    if (res.success) {
+                        $("#modalProveedor").modal("hide");
+                        cargarProveedores(paginaActual);
+                    }
+                }
+            });
+        }
+
+        function eliminarProveedor(id) {
+
+            Swal.fire({
+                title: "¿Eliminar proveedor?",
+                text: "Esta acción no puede deshacerse.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#6c757d",
+                confirmButtonText: "Sí, eliminar"
+            }).then(result => {
+
+                if (result.isConfirmed) {
+                    $.post("/Proveedores/Eliminar", { id }, function (res) {
+
+                        Swal.fire({
+                            icon: res.success ? "success" : "error",
+                            title: res.success ? "Proveedor eliminado" : "Error",
+                            text: res.message,
+                            timer: 1700,
+                            showConfirmButton: false
+                        });
+
+                        if (res.success) cargarProveedores(paginaActual);
+                    });
+                }
+
+            });
+        }
+
+        function editarProveedor(id, razonSocial, ruc, telefono, correo, direccion, estado) {
+            $("#idProveedor").val(id);
+            $("#razonSocial").val(razonSocial);
+            $("#ruc").val(ruc);
+            $("#telefono").val(telefono);
+            $("#correo").val(correo);
+            $("#direccion").val(direccion);
+            $("#estado").prop("checked", estado === "Activo");
+            $("#modalProveedor").modal("show");
+        }
+    </script>
+}

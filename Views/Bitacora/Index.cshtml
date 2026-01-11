@@ -1,0 +1,98 @@
+﻿@{
+    ViewBag.Title = "Bitácora del Sistema";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-clipboard-data"></i> Bitácora del Sistema</h2>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input type="text" id="txtBusqueda" class="form-control" placeholder="Buscar por acción, detalle o usuario..." />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-outline-primary w-100" onclick="cargarBitacora()">Buscar</button>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+
+            <table class="table table-striped align-middle" id="tablaBitacora">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Usuario</th>
+                        <th>Acción</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <!-- paginación -->
+            <nav>
+                <ul id="paginacion" class="pagination justify-content-end mt-3"></ul>
+            </nav>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+
+        let paginaActual = 1;
+
+        $(document).ready(function(){
+            cargarBitacora();
+        });
+
+        function cargarBitacora(pagina = 1) {
+
+            const busqueda = $("#txtBusqueda").val();
+
+            $.get("/Bitacora/Listar", { busqueda, pagina }, function (res) {
+                const tbody = $("#tablaBitacora tbody");
+                tbody.empty();
+
+                if (!res.data || res.data.length === 0) {
+                    tbody.append(`<tr><td colspan="4" class="text-center">No hay registros</td></tr>`);
+                    return;
+                }
+
+                res.data.forEach(b => {
+                    tbody.append(`
+                        <tr>
+                            <td>${b.fecha}</td>
+                            <td>${b.usuario}</td>
+                            <td>${b.accion}</td>
+                            <td>${b.detalle}</td>
+                        </tr>
+                    `);
+                });
+
+                renderPaginacion(res.totalPaginas, res.paginaActual);
+            });
+        }
+
+
+        function renderPaginacion(total, actual){
+            const pag = $("#paginacion");
+            pag.empty();
+
+            for(let i = 1; i <= total; i++){
+                pag.append(`
+                    <li class="page-item ${i === actual ? "active" : ""}">
+                        <a class="page-link" href="#" onclick="cargarBitacora(${i})">${i}</a>
+                    </li>
+                `);
+            }
+        }
+    </script>
+}

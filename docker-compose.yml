@@ -1,0 +1,35 @@
+services:
+  web:
+    build: .
+    container_name: inventario-app
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Docker"
+      ASPNETCORE_URLS: "http://0.0.0.0:80"
+      ConnectionStrings__InventarioDB: "Server=db;Database=InventarioDB;User=sa;Password=TuPassword123!;Encrypt=False;TrustServerCertificate=True"
+    restart: always
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: inventario-db
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "TuPassword123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - inventario_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep sqlservr > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    restart: always
+
+volumes:
+  inventario_data:

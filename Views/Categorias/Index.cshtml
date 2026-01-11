@@ -1,0 +1,189 @@
+﻿@{
+    ViewBag.Title = "Gestión de Categorías";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-tags"></i> Categorías</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCategoria" onclick="limpiarFormulario()">
+            <i class="bi bi-plus-circle"></i> Nueva Categoría
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-striped align-middle" id="tablaCategorias">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Estado</th>
+                        <th>Fecha Registro</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="modalCategoria" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Categoría</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idCategoria" />
+
+                <div class="mb-3">
+                    <label class="form-label">Nombre</label>
+                    <input type="text" id="nombre" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Descripción</label>
+                    <textarea id="descripcion" class="form-control" rows="3" required></textarea>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input type="checkbox" id="estado" class="form-check-input" checked required/>
+                    <label class="form-check-label">Activo</label>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarCategoria()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            cargarCategorias();
+        });
+
+        function cargarCategorias() {
+            $.get("/Categorias/Listar", function (data) {
+                const tbody = $("#tablaCategorias tbody");
+                tbody.empty();
+
+                if (data.length === 0) {
+                    tbody.append("<tr><td colspan='5' class='text-center text-muted'>No hay categorías registradas</td></tr>");
+                    return;
+                }
+
+                data.forEach(c => {
+                    tbody.append(`
+                        <tr>
+                            <td>${c.nombre}</td>
+                            <td>${c.descripcion ?? '-'}</td>
+                            <td>${c.estado}</td>
+                            <td>${c.fechaRegistro}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-primary me-1"
+                                        onclick="editarCategoria(${c.idCategoria}, '${c.nombre}', '${c.descripcion ?? ''}', '${c.estado}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="eliminarCategoria(${c.idCategoria})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            });
+        }
+
+        function limpiarFormulario() {
+            $("#idCategoria").val("");
+            $("#nombre").val("");
+            $("#descripcion").val("");
+            $("#estado").prop("checked", true);
+        }
+
+        // Guardar categoría (Crear o Editar)
+        function guardarCategoria() {
+            const categoria = {
+                IdCategoria: $("#idCategoria").val() || 0,
+                Nombre: $("#nombre").val(),
+                Descripcion: $("#descripcion").val(),
+                Estado: $("#estado").is(":checked")
+            };
+
+            const url = categoria.IdCategoria == 0 ? "/Categorias/Crear" : "/Categorias/Editar";
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(categoria),
+                success: function (response) {
+
+                    Swal.fire({
+                        icon: response.success ? "success" : "error",
+                        title: response.success ? "Éxito" : "Error",
+                        text: response.message,
+                        timer: 1700,
+                        showConfirmButton: false
+                    });
+
+                    if (response.success) {
+                        $("#modalCategoria").modal("hide");
+                        cargarCategorias();
+                    }
+                }
+            });
+        }
+
+        // Editar categoría
+        function editarCategoria(id, nombre, descripcion, estado) {
+            $("#idCategoria").val(id);
+            $("#nombre").val(nombre);
+            $("#descripcion").val(descripcion);
+            $("#estado").prop("checked", estado === "Activo");
+            $("#modalCategoria").modal("show");
+        }
+
+        // Eliminar categoría con SweetAlert2
+        function eliminarCategoria(id) {
+
+            Swal.fire({
+                title: "¿Eliminar categoría?",
+                text: "Esta acción no se puede deshacer.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#6c757d",
+                confirmButtonText: "Sí, eliminar"
+            }).then(result => {
+
+                if (result.isConfirmed) {
+
+                    $.post("/Categorias/Eliminar", { id }, function (response) {
+
+                        Swal.fire({
+                            icon: response.success ? "success" : "error",
+                            title: response.success ? "Eliminado" : "Error",
+                            text: response.message,
+                            timer: 1700,
+                            showConfirmButton: false
+                        });
+
+                        if (response.success) cargarCategorias();
+                    });
+                }
+            });
+        }
+    </script>
+}

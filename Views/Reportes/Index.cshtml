@@ -1,0 +1,232 @@
+﻿@{
+    ViewBag.Title = "Reportes de Ventas";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary">
+                <i class="bi bi-clipboard-data"></i> Reportes de Ventas
+            </h2>
+            <p class="text-muted mb-0">
+                Analiza el rendimiento de ventas por día, semana, mes o rango de fechas.
+            </p>
+        </div>
+
+        <a class="btn btn-outline-danger" id="btnPdf" target="_blank">
+            <i class="bi bi-filetype-pdf"></i> Exportar PDF
+        </a>
+    </div>
+
+    <!-- 🔍 FILTROS -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Periodo</label>
+                    <select id="tipoPeriodo" class="form-select">
+                        <option value="hoy">Hoy</option>
+                        <option value="semana">Últimos 7 días</option>
+                        <option value="mes">Este mes</option>
+                        <option value="rango">Rango personalizado</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-none" id="wrapDesde">
+                    <label class="form-label fw-semibold">Desde</label>
+                    <input type="date" id="fechaDesde" class="form-control" />
+                </div>
+
+                <div class="col-md-3 d-none" id="wrapHasta">
+                    <label class="form-label fw-semibold">Hasta</label>
+                    <input type="date" id="fechaHasta" class="form-control" />
+                </div>
+
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100" onclick="cargarReporte()">
+                        <i class="bi bi-search"></i> Consultar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📊 TARJETAS RESUMEN -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-cash-coin display-5 text-success"></i>
+                    <h6 class="mt-3 text-muted">Total vendido</h6>
+                    <h3 class="fw-bold text-success">S/ <span id="lblTotalPeriodo">0.00</span></h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-receipt-cutoff display-5 text-primary"></i>
+                    <h6 class="mt-3 text-muted">Cantidad de ventas</h6>
+                    <h3 class="fw-bold text-primary"><span id="lblCantidadPeriodo">0</span></h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up-arrow display-5 text-info"></i>
+                    <h6 class="mt-3 text-muted">Ticket promedio</h6>
+                    <h3 class="fw-bold text-info">S/ <span id="lblPromedioPeriodo">0.00</span></h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📈 GRÁFICO + TABLA -->
+    <div class="row">
+        <div class="col-md-7 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold text-primary mb-3">
+                        <i class="bi bi-bar-chart-steps"></i> Evolución diaria del periodo
+                    </h5>
+                    <canvas id="chartPeriodo" style="height: 320px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold text-primary mb-3">
+                        <i class="bi bi-list-ul"></i> Resumen por día
+                    </h5>
+
+                    <div class="table-responsive" style="max-height: 300px; overflow-y:auto;">
+                        <table class="table table-sm table-striped align-middle" id="tablaDetallePeriodo">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th class="text-end">N° Ventas</th>
+                                    <th class="text-end">Total (S/)</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let chartPeriodo = null;
+
+        $(document).ready(function () {
+            // Mostrar/ocultar rango personalizado
+            $("#tipoPeriodo").change(function () {
+                if ($(this).val() === "rango") {
+                    $("#wrapDesde, #wrapHasta").removeClass("d-none");
+                } else {
+                    $("#wrapDesde, #wrapHasta").addClass("d-none");
+                }
+            });
+
+            // Cargar por defecto (hoy)
+            cargarReporte();
+        });
+
+        function cargarReporte() {
+            const tipo = $("#tipoPeriodo").val();
+            const desde = $("#fechaDesde").val();
+            const hasta = $("#fechaHasta").val();
+
+            if (tipo === "rango" && (!desde || !hasta)) {
+                Swal.fire("Atención", "Debe seleccionar las fechas de inicio y fin.", "warning");
+                return;
+            }
+
+            $.get("/Reportes/Resumen", { tipo, desde, hasta }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire("Error", res?.message || "No se pudo obtener la información.", "error");
+                    return;
+                }
+
+                // Cards
+                $("#lblTotalPeriodo").text(res.resumen.total);
+                $("#lblCantidadPeriodo").text(res.resumen.cantidad);
+                $("#lblPromedioPeriodo").text(res.resumen.promedio);
+
+                // Tabla
+                const tbody = $("#tablaDetallePeriodo tbody");
+                tbody.empty();
+
+                if (!res.detalle || res.detalle.length === 0) {
+                    tbody.append(`<tr><td colspan="3" class="text-center text-muted">Sin ventas en el periodo seleccionado</td></tr>`);
+                } else {
+                    res.detalle.forEach(d => {
+                        tbody.append(`
+                            <tr>
+                                <td>${d.fecha}</td>
+                                <td class="text-end">${d.cantidad}</td>
+                                <td class="text-end">${d.total}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                // Gráfico
+                const labels = (res.detalle || []).map(d => d.fecha);
+                const dataTotales = (res.detalle || []).map(d => parseFloat(d.total));
+
+                const ctx = document.getElementById("chartPeriodo").getContext("2d");
+                if (chartPeriodo) chartPeriodo.destroy();
+
+                chartPeriodo = new Chart(ctx, {
+                    type: "bar",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: "Total vendido (S/)",
+                            data: dataTotales,
+                            backgroundColor: "rgba(13,110,253,0.6)"
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => ` S/ ${ctx.raw.toFixed(2)}`
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Link para PDF
+                const query = $.param({ tipo, desde, hasta });
+                $("#btnPdf").attr("href", "/Reportes/ReportePDF?" + query);
+
+            }).fail(function () {
+                Swal.fire("Error", "Ocurrió un problema al obtener el reporte.", "error");
+            });
+        }
+    </script>
+}

@@ -1,0 +1,416 @@
+﻿@{
+    ViewBag.Title = "Movimientos de Inventario";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-repeat"></i> Movimientos de Inventario</h2>
+        <div>
+            <button class="btn btn-outline-success me-2" onclick="exportarMovimientos()">
+                <i class="bi bi-file-earmark-excel"></i> Exportar
+            </button>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalMovimiento" onclick="limpiarFormulario()">
+                <i class="bi bi-plus-circle"></i> Nuevo Movimiento
+            </button>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="row mb-3">
+        <div class="col-md-5">
+            <input type="text" id="txtBusqueda" class="form-control" placeholder="Buscar producto..." />
+        </div>
+
+        <div class="col-md-4">
+            <select id="filtroTipo" class="form-select">
+                <option value="todos">Todos los tipos</option>
+                <option value="ENTRADA">Entrada</option>
+                <option value="SALIDA">Salida</option>
+            </select>
+        </div>
+
+        <div class="col-md-3 text-end">
+            <button class="btn btn-outline-primary w-100" onclick="cargarMovimientos(1)">
+                <i class="bi bi-search"></i> Buscar
+            </button>
+        </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="row mb-3">
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm border-0">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted text-uppercase">Total Entradas</small>
+                            <h5 class="mb-0 text-success"><span id="resTotalEntradas">0</span> Unidades</h5>
+                        </div>
+                        <i class="bi bi-arrow-down-circle-fill fs-3 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm border-0">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted text-uppercase">Total Salidas</small>
+                            <h5 class="mb-0 text-danger"><span id="resTotalSalidas">0</span> Unidades</h5>
+                        </div>
+                        <i class="bi bi-arrow-up-circle-fill fs-3 text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm border-0">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted text-uppercase">Balance Neto</small>
+                            <h5 class="mb-0">
+                                <span id="resBalance">0</span> Unidades
+                            </h5>
+                        </div>
+                        <i class="bi bi-balance-scale fs-3 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-hover align-middle" id="tablaMovimientos">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Cantidad</th>
+                        <th>Proveedor</th>
+                        <th>Observación</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <ul class="pagination justify-content-end mt-3" id="paginacion"></ul>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="modalMovimiento" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Registrar Movimiento</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <label class="form-label fw-semibold">Producto</label>
+                <select id="idProducto" class="form-select mb-3"></select>
+
+                <label class="form-label fw-semibold">Tipo</label>
+                <select id="tipo" class="form-select mb-3">
+                    <option value="ENTRADA">Entrada</option>
+                    <option value="SALIDA">Salida</option>
+                </select>
+
+                <label class="form-label fw-semibold">Cantidad</label>
+                <input type="number" id="cantidad" class="form-control mb-3" min="1" />
+
+                <label class="form-label fw-semibold">Proveedor <small class="text-muted">(solo entrada)</small></label>
+                <select id="idProveedor" class="form-select mb-3">
+                    <option value="">-- Ninguno --</option>
+                </select>
+
+                <label class="form-label fw-semibold">Observación</label>
+                <textarea id="observacion" class="form-control" rows="3" placeholder="Motivo del movimiento..."></textarea>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarMovimiento()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let paginaActual = 1;
+
+        $(document).ready(function () {
+            cargarCombos();
+            cargarMovimientos();
+
+            // búsqueda en vivo
+            let searchTimeout;
+            $("#txtBusqueda").on("keyup", function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => cargarMovimientos(1), 400);
+            });
+
+            // Enter en filtros
+            $("#txtBusqueda").on("keypress", e => { if (e.which === 13) cargarMovimientos(1); });
+
+            // habilitar/deshabilitar proveedor según tipo
+            $("#tipo").on("change", toggleProveedor);
+        });
+
+        function toggleProveedor() {
+            const tipo = $("#tipo").val();
+            if (tipo === "ENTRADA") {
+                $("#idProveedor").prop("disabled", false);
+            } else {
+                $("#idProveedor").val("");
+                $("#idProveedor").prop("disabled", true);
+            }
+        }
+
+        function cargarCombos() {
+            $.get("/Movimientos/Combos", function (res) {
+                $("#idProducto").empty();
+                res.productos.forEach(p =>
+                    $("#idProducto").append(`<option value="${p.idProducto}">${p.nombre}</option>`)
+                );
+
+                $("#idProveedor").empty().append(`<option value="">-- Ninguno --</option>`);
+                res.proveedores.forEach(p =>
+                    $("#idProveedor").append(`<option value="${p.idProveedor}">${p.razonSocial}</option>`)
+                );
+
+                toggleProveedor();
+            });
+        }
+
+        function cargarMovimientos(pagina = 1) {
+            paginaActual = pagina;
+
+            const busqueda = $("#txtBusqueda").val();
+            const tipo = $("#filtroTipo").val();
+
+            $.get("/Movimientos/Listar", { busqueda, tipo, pagina }, function (res) {
+
+                const tbody = $("#tablaMovimientos tbody");
+                tbody.empty();
+
+                if (!res || !res.data || res.data.length === 0) {
+                    tbody.append(`<tr><td colspan="6" class="text-center text-muted">No hay movimientos</td></tr>`);
+                    $("#paginacion").empty();
+                    actualizarResumen([]);
+                    return;
+                }
+
+                res.data.forEach(m => {
+
+                    let badgeTipo = "";
+                    let rowClass = "";
+
+                    switch (m.tipo) {
+                        case "ENTRADA":
+                            badgeTipo = `<span class="badge bg-success"><i class="bi bi-arrow-down-circle"></i> Entrada</span>`;
+                            rowClass = "table-success-subtle";
+                            break;
+                        case "SALIDA":
+                            badgeTipo = `<span class="badge bg-danger"><i class="bi bi-arrow-up-circle"></i> Salida</span>`;
+                            rowClass = "table-danger-subtle";
+                            break;
+                        default:
+                            badgeTipo = `<span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> Ajuste</span>`;
+                            rowClass = "table-warning-subtle";
+                            break;
+                    }
+
+                    const proveedor = m.proveedor && m.proveedor.trim() !== "" ? m.proveedor : "-";
+
+                    tbody.append(`
+                        <tr class="${rowClass}">
+                            <td>
+                                <span data-bs-toggle="tooltip" title="${m.producto}">
+                                    ${m.producto}
+                                </span>
+                            </td>
+                            <td>${badgeTipo}</td>
+                            <td class="text-end">${m.cantidad}</td>
+                            <td>${proveedor}</td>
+                            <td>${m.observacion ?? "-"}</td>
+                            <td>${m.fecha}</td>
+                        </tr>
+                    `);
+                });
+
+                // activar tooltips
+                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                tooltipTriggerList.map(el => new bootstrap.Tooltip(el));
+
+                renderPaginacion(res.totalPaginas, res.paginaActual);
+                actualizarResumen(res.data);
+            }).fail(() => {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: "No se pudieron cargar los movimientos."
+                });
+            });
+        }
+
+        function actualizarResumen(data) {
+            let entradas = 0;
+            let salidas = 0;
+
+            data.forEach(m => {
+                if (m.tipo === "ENTRADA") entradas += m.cantidad;
+                else if (m.tipo === "SALIDA") salidas += m.cantidad;
+            });
+
+            $("#resTotalEntradas").text(entradas);
+            $("#resTotalSalidas").text(salidas);
+            $("#resBalance").text(entradas - salidas);
+        }
+
+        function renderPaginacion(total, actual) {
+            const pag = $("#paginacion");
+            pag.empty();
+
+            if (!total || total <= 1) return;
+
+            for (let i = 1; i <= total; i++) {
+                pag.append(`
+                    <li class="page-item ${i === actual ? "active" : ""}">
+                        <a class="page-link" href="#" onclick="cargarMovimientos(${i}); return false;">${i}</a>
+                    </li>
+                `);
+            }
+        }
+
+        function limpiarFormulario() {
+            $("#cantidad").val("");
+            $("#observacion").val("");
+            $("#tipo").val("ENTRADA");
+            $("#idProveedor").val("");
+            toggleProveedor();
+        }
+
+        function guardarMovimiento() {
+            const idProducto = $("#idProducto").val();
+            const tipo = $("#tipo").val();
+            const cantidad = parseInt($("#cantidad").val() || "0");
+            const idProveedor = tipo === "ENTRADA" ? $("#idProveedor").val() : null;
+            const observacion = $("#observacion").val().trim();
+
+            if (!idProducto) {
+                Swal.fire({ icon: "warning", title: "Atención", text: "Debe seleccionar un producto." });
+                return;
+            }
+            if (!cantidad || cantidad <= 0) {
+                Swal.fire({ icon: "warning", title: "Atención", text: "Ingrese una cantidad válida." });
+                return;
+            }
+            if (tipo === "ENTRADA" && !idProveedor) {
+                Swal.fire({
+                    icon: "question",
+                    title: "Sin proveedor",
+                    text: "¿Registrar la entrada sin proveedor asociado?",
+                    showCancelButton: true,
+                    confirmButtonText: "Sí, continuar",
+                    cancelButtonText: "Cancelar"
+                }).then(r => {
+                    if (r.isConfirmed) {
+                        enviarMovimiento(idProducto, tipo, cantidad, null, observacion);
+                    }
+                });
+                return;
+            }
+
+            enviarMovimiento(idProducto, tipo, cantidad, idProveedor, observacion);
+        }
+
+        function enviarMovimiento(idProducto, tipo, cantidad, idProveedor, observacion) {
+            const mov = {
+                IdProducto: idProducto,
+                Tipo: tipo,
+                Cantidad: cantidad,
+                IdProveedor: idProveedor,
+                Observacion: observacion
+            };
+
+            $.ajax({
+                url: "/Movimientos/Registrar",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(mov),
+                success: function (res) {
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "Registro guardado" : "Error",
+                        text: res.message
+                    });
+
+                    if (res.success) {
+                        $("#modalMovimiento").modal("hide");
+                        limpiarFormulario();
+                        cargarMovimientos(paginaActual);
+                    }
+                },
+                error: function () {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error",
+                        text: "Ocurrió un problema al registrar el movimiento."
+                    });
+                }
+            });
+        }
+
+        function exportarMovimientos() {
+            const busqueda = $("#txtBusqueda").val();
+            const tipo = $("#filtroTipo").val();
+
+            // Traemos una página grande para exportar (ajusta si quieres)
+            $.get("/Movimientos/Listar", { busqueda, tipo, pagina: 1, tamanoPagina: 10000 }, function (res) {
+                if (!res || !res.data || res.data.length === 0) {
+                    Swal.fire({
+                        icon: "info",
+                        title: "Sin datos",
+                        text: "No hay movimientos para exportar con los filtros actuales."
+                    });
+                    return;
+                }
+
+                let csv = "Producto,Tipo,Cantidad,Proveedor,Observacion,Fecha\n";
+                res.data.forEach(m => {
+                    const proveedor = (m.proveedor || "").replace(/,/g, " ");
+                    const obs = (m.observacion || "").replace(/,/g, " ");
+                    csv += `"${m.producto}","${m.tipo}",${m.cantidad},"${proveedor}","${obs}","${m.fecha}"\n`;
+                });
+
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "MovimientosInventario.csv";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }).fail(() => {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: "No se pudo exportar la información."
+                });
+            });
+        }
+    </script>
+}

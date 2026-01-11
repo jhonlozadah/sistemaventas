@@ -1,0 +1,257 @@
+﻿@{
+    ViewBag.Title = "Gestión de Clientes";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-person-lines-fill"></i> Clientes</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCliente" onclick="limpiarFormulario()">
+            <i class="bi bi-plus-circle"></i> Nuevo Cliente
+        </button>
+    </div>
+
+    <!-- 🔍 Filtros -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input type="text" id="txtBusqueda" class="form-control" placeholder="Buscar por nombre, documento, teléfono o correo..." />
+        </div>
+        <div class="col-md-4">
+            <select id="filtroEstado" class="form-select">
+                <option value="todos">Todos</option>
+                <option value="activos">Activos</option>
+                <option value="inactivos">Inactivos</option>
+            </select>
+        </div>
+        <div class="col-md-2 text-end">
+            <button class="btn btn-outline-primary w-100" onclick="cargarClientes()">Buscar</button>
+        </div>
+    </div>
+
+    <!-- 📋 Tabla -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-striped align-middle" id="tablaClientes">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Documento</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th>Estado</th>
+                        <th>Fecha Registro</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <!-- 📄 Paginación -->
+            <nav>
+                <ul class="pagination justify-content-end mt-3" id="paginacion"></ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Modal Cliente -->
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Cliente</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idCliente" />
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="nombre" class="form-control" required />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Documento</label>
+                        <input type="text" id="documento" class="form-control" maxlength="20" required />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" id="telefono" class="form-control" maxlength="20" required />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Correo</label>
+                        <input type="email" id="correo" class="form-control" required />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Dirección</label>
+                        <input type="text" id="direccion" class="form-control" required />
+                    </div>
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" id="estado" class="form-check-input" checked required />
+                    <label class="form-check-label">Activo</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarCliente()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        let paginaActual = 1;
+
+        $(document).ready(function () {
+            cargarClientes();
+        });
+
+        // 📄 Listar clientes con filtros y paginación
+        function cargarClientes(pagina = 1) {
+            const busqueda = $("#txtBusqueda").val();
+            const estado = $("#filtroEstado").val();
+
+            $.get("/Clientes/Listar", { busqueda, estado, pagina }, function (res) {
+
+                const tbody = $("#tablaClientes tbody");
+                tbody.empty();
+
+                if (res.data.length === 0) {
+                    tbody.append(`<tr><td colspan="7" class="text-center text-muted">No se encontraron clientes</td></tr>`);
+                    $("#paginacion").empty();
+                    return;
+                }
+
+                res.data.forEach(c => {
+                    tbody.append(`
+                        <tr>
+                            <td>${c.nombre}</td>
+                            <td>${c.documento ?? '-'}</td>
+                            <td>${c.telefono ?? '-'}</td>
+                            <td>${c.correo ?? '-'}</td>
+                            <td>${c.estado}</td>
+                            <td>${c.fechaRegistro}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-primary me-1"
+                                    onclick="editarCliente(${c.idCliente}, '${c.nombre}', '${c.documento ?? ''}', '${c.telefono ?? ''}', '${c.correo ?? ''}', '${c.direccion ?? ''}', '${c.estado}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="eliminarCliente(${c.idCliente})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                renderPaginacion(res.totalPaginas, res.paginaActual);
+            });
+        }
+
+        function renderPaginacion(totalPaginas, actual) {
+            const pag = $("#paginacion");
+            pag.empty();
+            for (let i = 1; i <= totalPaginas; i++) {
+                pag.append(`<li class="page-item ${i === actual ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="cargarClientes(${i})">${i}</a></li>`);
+            }
+        }
+
+        function limpiarFormulario() {
+            $("#idCliente, #nombre, #documento, #telefono, #correo, #direccion").val("");
+            $("#estado").prop("checked", true);
+        }
+
+        // ====================================
+        // 💾 GUARDAR CLIENTE — SweetAlert2
+        // ====================================
+        function guardarCliente() {
+
+            const cliente = {
+                IdCliente: $("#idCliente").val() || 0,
+                Nombre: $("#nombre").val(),
+                Documento: $("#documento").val(),
+                Telefono: $("#telefono").val(),
+                Correo: $("#correo").val(),
+                Direccion: $("#direccion").val(),
+                Estado: $("#estado").is(":checked")
+            };
+
+            const url = cliente.IdCliente == 0 ? "/Clientes/Crear" : "/Clientes/Editar";
+
+            $.ajax({
+                url,
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(cliente),
+                success: res => {
+
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "Operación Exitosa" : "Error",
+                        text: res.message,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+
+                    if (res.success) {
+                        $("#modalCliente").modal("hide");
+                        cargarClientes(paginaActual);
+                    }
+                }
+            });
+        }
+
+        // ====================================
+        // 🗑️ ELIMINAR CLIENTE — SweetAlert2
+        // ====================================
+        function eliminarCliente(id) {
+
+            Swal.fire({
+                title: "¿Eliminar cliente?",
+                text: "Esta acción no se puede deshacer.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, eliminar",
+                cancelButtonText: "Cancelar",
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#6c757d"
+            }).then(result => {
+
+                if (result.isConfirmed) {
+
+                    $.post("/Clientes/Eliminar", { id }, function (res) {
+
+                        Swal.fire({
+                            icon: res.success ? "success" : "error",
+                            title: res.success ? "Cliente eliminado" : "Error",
+                            text: res.message,
+                            timer: 1800,
+                            showConfirmButton: false
+                        });
+
+                        if (res.success) cargarClientes(paginaActual);
+                    });
+
+                }
+            });
+        }
+
+        function editarCliente(id, nombre, documento, telefono, correo, direccion, estado) {
+            $("#idCliente").val(id);
+            $("#nombre").val(nombre);
+            $("#documento").val(documento);
+            $("#telefono").val(telefono);
+            $("#correo").val(correo);
+            $("#direccion").val(direccion);
+            $("#estado").prop("checked", estado === "Activo");
+            $("#modalCliente").modal("show");
+        }
+    </script>
+}
+

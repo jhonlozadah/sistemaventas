@@ -1,0 +1,127 @@
+﻿@{
+    Layout = "~/Views/Shared/_LayoutLogin.cshtml";
+    ViewBag.Title = "Iniciar Sesión";
+}
+
+<div class="login-wrapper d-flex align-items-center justify-content-center min-vh-100">
+    <div class="login-card bg-white shadow-lg rounded-4 p-4 p-md-5">
+        <div class="text-center mb-4">
+            <div class="login-logo rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                <i class="bi bi-box-seam fs-2"></i>
+            </div>
+            <h2 class="fw-semibold mb-1">Sistema de Ventas :)</h2>
+            <p class="text-muted mb-0">Inicia sesión para continuar</p>
+        </div>
+
+        @using (Html.BeginForm("Index", "Login", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label for="usuario" class="form-label">Usuario</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-person"></i>
+                    </span>
+                    <input type="text"
+                           id="usuario"
+                           name="usuario"
+                           class="form-control"
+                           placeholder="Ingrese su usuario"
+                           required />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="clave" class="form-label">Contraseña</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-lock"></i>
+                    </span>
+                    <input type="password"
+                           id="clave"
+                           name="clave"
+                           class="form-control"
+                           placeholder="Ingrese su contraseña"
+                           required />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-2">
+                Iniciar Sesión
+            </button>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0d6efd 0, #1d2636 45%, #111827 100%);
+        }
+
+        .login-wrapper {
+            padding: 1.5rem;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-logo {
+            width: 60px;
+            height: 60px;
+            background: rgba(13, 110, 253, 0.12);
+            color: #0d6efd;
+        }
+
+        .input-group-text {
+            background-color: #f3f4f6;
+            border-right: 0;
+        }
+
+        .form-control {
+            border-left: 0;
+        }
+
+        .input-group:focus-within .input-group-text,
+        .input-group:focus-within .form-control {
+            border-color: #0d6efd;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        @@media (max-width: 576px) {
+            .login-card
+
+        {
+            padding: 2rem 1.5rem;
+            border-radius: 1rem;
+        }
+
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    @if (ViewBag.Error != null)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Credenciales incorrectas',
+                    text: '@ViewBag.Error',
+                    confirmButtonText: 'Aceptar'
+                });
+            });
+        </script>
+    }
+}

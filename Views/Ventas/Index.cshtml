@@ -1,0 +1,464 @@
+﻿@{
+    ViewBag.Title = "Gestión de Ventas";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+
+    <h2 class="fw-bold text-primary mb-4">
+        <i class="bi bi-cart-check"></i> Gestión de Ventas
+    </h2>
+
+    <div class="row">
+
+        <!-- =============================
+             PANEL IZQUIERDO – REGISTRO
+        ============================== -->
+        <div class="col-lg-5 mb-4">
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-primary text-white">
+                    <strong><i class="bi bi-plus-circle"></i> Registrar nueva venta</strong>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- CLIENTE -->
+                    <label class="form-label fw-semibold">Cliente</label>
+                    <select id="cliente" class="form-select mb-3"></select>
+
+                    <!-- OBSERVACIONES -->
+                    <label class="form-label fw-semibold">Observaciones</label>
+                    <textarea id="observacion" class="form-control mb-3" rows="2"></textarea>
+
+                    <!-- AGREGAR PRODUCTOS -->
+                    <hr />
+                    <h5 class="fw-bold text-primary mb-3">
+                        <i class="bi bi-bag-plus-fill"></i> Agregar productos
+                    </h5>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <select id="producto" class="form-select"></select>
+                        </div>
+                        <div class="col-4">
+                            <input type="number" min="1" id="cantidad" class="form-control" placeholder="Cantidad" />
+                        </div>
+                        <div class="col-4">
+                            <input type="number" min="0" step="0.01" id="precio" class="form-control" placeholder="Precio" />
+                        </div>
+                        <div class="col-4 d-grid">
+                            <button class="btn btn-success" onclick="agregarProducto()">
+                                <i class="bi bi-plus-circle"></i> Agregar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DETALLE -->
+                    <div class="table-responsive mb-3" style="max-height:200px; overflow-y:auto;">
+                        <table class="table table-sm table-striped align-middle" id="tablaDetalle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class='text-end'>Cant.</th>
+                                    <th class='text-end'>Precio</th>
+                                    <th class='text-end'>Subtotal</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- TOTAL -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Items: <strong id="itemsCount">0</strong></span>
+                        <h5>Total: <span id="total" class="fw-bold text-success">0.00</span></h5>
+                    </div>
+
+                    <!-- CONFIRMAR -->
+                    <button class="btn btn-primary mt-3 w-100" onclick="registrarVenta()">
+                        <i class="bi bi-check2-circle"></i> Confirmar venta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================
+             PANEL DERECHO – HISTORIAL
+        ============================== -->
+        <div class="col-lg-7 mb-4">
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <strong><i class="bi bi-list-ul"></i> Historial de ventas</strong>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- FILTROS -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <input type="text" id="busquedaVenta" class="form-control" placeholder="Buscar..." />
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" id="fechaDesde" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" id="fechaHasta" class="form-control" />
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button class="btn btn-outline-primary" onclick="cargarVentas(1)">
+                                <i class="bi bi-search"></i> Filtrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TABLA -->
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle" id="tablaVentas">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th class='text-end'>Total</th>
+                                    <th>Observación</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- PAGINACIÓN -->
+                    <ul class="pagination justify-content-end mt-2" id="paginacionVentas"></ul>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DETALLE MODAL -->
+<div class="modal fade" id="modalDetalleVenta" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Detalle de venta</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <p><strong>Cliente:</strong> <span id="dvCliente"></span></p>
+                <p><strong>Fecha:</strong> <span id="dvFecha"></span></p>
+                <p><strong>Total:</strong> S/ <span id="dvTotal"></span></p>
+                <p><strong>Observación:</strong> <span id="dvObs"></span></p>
+
+                <hr />
+
+                <table class="table table-sm table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th class='text-end'>Cantidad</th>
+                            <th class='text-end'>Precio</th>
+                            <th class='text-end'>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dvDetalle"></tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        let detalle = [];
+        let paginaVentas = 1;
+
+        $(document).ready(function () {
+            cargarClientes();
+            cargarProductos();
+            cargarVentas();
+
+            // Enter en búsqueda de ventas
+            $("#busquedaVenta").on("keypress", function (e) {
+                if (e.which === 13) cargarVentas(1);
+            });
+        });
+
+        // ==========================================
+        // 📦 Cargar combos
+        // ==========================================
+        function cargarClientes() {
+            $.get("/Clientes/Listar", { estado: "activos", pagina: 1, tamanoPagina: 1000 }, function (res) {
+                const select = $("#cliente");
+                select.empty();
+
+                if (!res || !res.data || res.data.length === 0) {
+                    select.append('<option value="0">-- No hay clientes --</option>');
+                    return;
+                }
+
+                res.data.forEach(c => {
+                    select.append(`<option value="${c.idCliente}">${c.nombre}</option>`);
+                });
+            }).fail(() => Swal.fire("Error", "No se pudieron cargar los clientes.", "error"));
+        }
+
+        function cargarProductos() {
+            $.get("/Productos/Listar", { pagina: 1, tamanoPagina: 1000 }, function (res) {
+                const select = $("#producto");
+                select.empty();
+
+                if (!res || !res.data || res.data.length === 0) {
+                    select.append('<option value="0">-- No hay productos --</option>');
+                    return;
+                }
+
+                res.data.forEach(p => {
+                    select.append(`<option value="${p.idProducto}" data-precio="${p.precio}">${p.nombre}</option>`);
+                });
+            }).fail(() => Swal.fire("Error", "No se pudieron cargar los productos.", "error"));
+        }
+
+        // ==========================================
+        // 🧾 Manejo del carrito (detalle)
+        // ==========================================
+        function agregarProducto() {
+            const id = parseInt($("#producto").val());
+            const nombre = $("#producto option:selected").text();
+            const precioDefault = parseFloat($("#producto option:selected").data("precio") || 0);
+            const cantidad = parseInt($("#cantidad").val());
+            const precio = parseFloat($("#precio").val() || precioDefault);
+
+            if (!id || id === 0)
+                return Swal.fire("Advertencia", "Debe seleccionar un producto.", "warning");
+
+            if (!cantidad || cantidad <= 0)
+                return Swal.fire("Advertencia", "Ingrese una cantidad válida.", "warning");
+
+            if (!precio || precio <= 0)
+                return Swal.fire("Advertencia", "Ingrese un precio válido.", "warning");
+
+            const existente = detalle.find(d => d.idProducto === id);
+
+            if (existente) {
+                existente.cantidad += cantidad;
+                existente.subTotal = existente.cantidad * existente.precioUnitario;
+            } else {
+                detalle.push({
+                    idProducto: id,
+                    nombre: nombre,
+                    cantidad: cantidad,
+                    precioUnitario: precio,
+                    subTotal: cantidad * precio
+                });
+            }
+
+            renderDetalle();
+            limpiarLineaProducto();
+
+            Swal.fire({
+                icon: "success",
+                title: "Producto agregado",
+                text: `${nombre} añadido al detalle`,
+                timer: 1500,
+                showConfirmButton: false
+            });
+        }
+
+        function limpiarLineaProducto() {
+            $("#cantidad").val("");
+            $("#precio").val("");
+        }
+
+        function renderDetalle() {
+            const tbody = $("#tablaDetalle tbody");
+            tbody.empty();
+
+            if (detalle.length === 0) {
+                tbody.append(`<tr><td colspan="5" class="text-center text-muted">No hay productos en la venta</td></tr>`);
+                $("#total").text("0.00");
+                $("#itemsCount").text("0");
+                return;
+            }
+
+            detalle.forEach(d => {
+                tbody.append(`
+                    <tr>
+                        <td>${d.nombre}</td>
+                        <td class="text-end">${d.cantidad}</td>
+                        <td class="text-end">${d.precioUnitario.toFixed(2)}</td>
+                        <td class="text-end">${d.subTotal.toFixed(2)}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-danger" onclick="eliminarDetalle(${d.idProducto})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `);
+            });
+
+            const total = detalle.reduce((sum, d) => sum + d.subTotal, 0);
+            $("#total").text(total.toFixed(2));
+            $("#itemsCount").text(detalle.length);
+        }
+
+        function eliminarDetalle(idProducto) {
+            detalle = detalle.filter(d => d.idProducto !== idProducto);
+            renderDetalle();
+
+            Swal.fire({
+                icon: "warning",
+                title: "Producto eliminado",
+                timer: 1500,
+                showConfirmButton: false
+            });
+        }
+
+        // ==========================================
+        // 💾 Registrar venta (SweetAlert2)
+        // ==========================================
+        function registrarVenta() {
+            const idCliente = parseInt($("#cliente").val());
+            if (!idCliente || idCliente === 0)
+                return Swal.fire("Advertencia", "Debe seleccionar un cliente.", "warning");
+
+            if (detalle.length === 0)
+                return Swal.fire("Advertencia", "Debe agregar al menos un producto.", "warning");
+
+            const venta = {
+                IdCliente: idCliente,
+                Observacion: $("#observacion").val(),
+                Detalles: detalle.map(d => ({
+                    IdProducto: d.idProducto,
+                    Cantidad: d.cantidad,
+                    PrecioUnitario: d.precioUnitario
+                }))
+            };
+
+            $.ajax({
+                url: "/Ventas/Registrar",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(venta),
+                success: res => {
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "Venta registrada" : "Error",
+                        text: res.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    if (res.success) {
+                        detalle = [];
+                        renderDetalle();
+                        $("#observacion").val("");
+                        cargarVentas(paginaVentas);
+                    }
+                },
+                error: () => Swal.fire("Error", "No se pudo registrar la venta.", "error")
+            });
+        }
+
+        // ==========================================
+        // 📊 Listado de ventas
+        // ==========================================
+        function cargarVentas(pagina = 1) {
+            paginaVentas = pagina;
+            const busqueda = $("#busquedaVenta").val();
+            const desde = $("#fechaDesde").val();
+            const hasta = $("#fechaHasta").val();
+
+            $.get("/Ventas/Listar", { busqueda, desde, hasta, pagina }, function (res) {
+                const tbody = $("#tablaVentas tbody");
+                tbody.empty();
+
+                if (!res || !res.data || res.data.length === 0) {
+                    tbody.append(`<tr><td colspan="6" class="text-center text-muted">No se encontraron ventas</td></tr>`);
+                    $("#paginacionVentas").empty();
+                    return;
+                }
+
+                res.data.forEach((v, index) => {
+                    const nro = (res.paginaActual - 1) * 10 + index + 1;
+
+                    tbody.append(`
+                        <tr>
+                            <td>${nro}</td>
+                            <td>${v.fecha}</td>
+                            <td>${v.cliente}</td>
+                            <td class="text-end">${v.total}</td>
+                            <td>${v.observacion ?? "-"}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-info" onclick="verDetalleVenta(${v.idVenta})">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+
+                                <a class="btn btn-sm btn-outline-danger" href="/Ventas/BoletaPDF?id=${v.idVenta}" target="_blank">
+                                    <i class="bi bi-filetype-pdf"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                renderPaginacionVentas(res.totalPaginas, res.paginaActual);
+            }).fail(() => Swal.fire("Error", "No se pudieron cargar las ventas.", "error"));
+        }
+
+        function renderPaginacionVentas(totalPaginas, actual) {
+            const pag = $("#paginacionVentas");
+            pag.empty();
+
+            for (let i = 1; i <= totalPaginas; i++) {
+                pag.append(`
+                    <li class="page-item ${i === actual ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="cargarVentas(${i}); return false;">${i}</a>
+                    </li>
+                `);
+            }
+        }
+
+        // ==========================================
+        // 🔎 Ver detalle de venta
+        // ==========================================
+        function verDetalleVenta(id) {
+            $.get("/Ventas/Detalle", { id }, function (res) {
+
+                if (!res || !res.success) {
+                    return Swal.fire("Error", res?.message || "No se pudo obtener el detalle.", "error");
+                }
+
+                $("#dvCliente").text(res.cabecera.cliente);
+                $("#dvFecha").text(res.cabecera.fecha);
+                $("#dvTotal").text(res.cabecera.total);
+                $("#dvObs").text(res.cabecera.observacion || "-");
+
+                const tbody = $("#dvDetalle");
+                tbody.empty();
+
+                res.detalles.forEach(d => {
+                    tbody.append(`
+                        <tr>
+                            <td>${d.producto}</td>
+                            <td class="text-end">${d.cantidad}</td>
+                            <td class="text-end">${d.precioUnitario}</td>
+                            <td class="text-end">${d.subTotal}</td>
+                        </tr>
+                    `);
+                });
+
+                new bootstrap.Modal(document.getElementById("modalDetalleVenta")).show();
+
+            }).fail(() => Swal.fire("Error", "No se pudo obtener el detalle de la venta.", "error"));
+        }
+    </script>
+}

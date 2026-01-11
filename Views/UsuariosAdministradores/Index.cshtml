@@ -1,0 +1,272 @@
+﻿@{
+    ViewBag.Title = "Usuarios Administradores";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="bi bi-person-badge"></i> Administradores</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAdmin" onclick="limpiarFormulario()">
+            <i class="bi bi-plus-circle"></i> Nuevo Administrador
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <table class="table table-striped align-middle" id="tablaAdmins">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Nombre</th>
+                        <th>Correo</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th>Fecha Registro</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 🧾 Modal Administrador -->
+<div class="modal fade" id="modalAdmin" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Administrador</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idUsuario" />
+                <div class="mb-3">
+                    <label class="form-label">Usuario</label>
+                    <input type="text" id="usuario" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nombre Completo</label>
+                    <input type="text" id="nombreCompleto" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Correo</label>
+                    <input type="email" id="correo" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rol</label>
+                    <select id="rol" class="form-select">
+                        <option value="Administrador">Administrador</option>
+                        <option value="Supervisor">Supervisor</option>
+                    </select>
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" id="activo" class="form-check-input" checked required />
+                    <label class="form-check-label">Activo</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarAdmin()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalClave" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">Cambiar Contraseña</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idCambio" />
+                <div class="mb-3">
+                    <label class="form-label">Contraseña Actual</label>
+                    <input type="password" id="claveActual" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nueva Contraseña</label>
+                    <input type="password" id="nuevaClave" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmar Nueva Contraseña</label>
+                    <input type="password" id="confirmarClave" class="form-control" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-warning" onclick="cambiarClave()">Cambiar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            cargarAdmins();
+        });
+
+        function cargarAdmins() {
+            $.get("/UsuariosAdministradores/Listar", function (res) {
+                const tbody = $("#tablaAdmins tbody");
+                tbody.empty();
+
+                res.data.forEach(a => {
+                    tbody.append(`
+                        <tr>
+                            <td>${a.usuario}</td>
+                            <td>${a.nombreCompleto ?? '-'}</td>
+                            <td>${a.correo ?? '-'}</td>
+                            <td>${a.rol}</td>
+                            <td><span class="badge ${a.estado === "Activo" ? "bg-success" : "bg-secondary"}">${a.estado}</span></td>
+                            <td>${a.fecha}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-primary me-1"
+                                    onclick="editarAdmin(${a.idUsuario}, '${a.usuario}', '${a.nombreCompleto ?? ''}', '${a.correo ?? ''}', '${a.rol}', '${a.estado}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning me-1" onclick="abrirCambio(${a.idUsuario})">
+                                    <i class="bi bi-key"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="eliminarAdmin(${a.idUsuario})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            });
+        }
+
+        function limpiarFormulario() {
+            $("#idUsuario, #usuario, #nombreCompleto, #correo").val("");
+            $("#rol").val("Administrador");
+            $("#activo").prop("checked", true);
+        }
+
+        // ===========================
+        // 💾 GUARDAR ADMIN
+        // ===========================
+        function guardarAdmin() {
+            const admin = {
+                IdUsuario: $("#idUsuario").val() || 0,
+                Usuario: $("#usuario").val(),
+                NombreCompleto: $("#nombreCompleto").val(),
+                Correo: $("#correo").val(),
+                Rol: $("#rol").val(),
+                Activo: $("#activo").is(":checked")
+            };
+
+            $.ajax({
+                url: "/UsuariosAdministradores/Guardar",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(admin),
+                success: res => {
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "Éxito" : "Error",
+                        text: res.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    if (res.success) {
+                        $("#modalAdmin").modal("hide");
+                        cargarAdmins();
+                    }
+                }
+            });
+        }
+
+        // ===========================
+        // 🗑 ELIMINAR ADMIN
+        // ===========================
+        function eliminarAdmin(id) {
+
+            Swal.fire({
+                title: "¿Eliminar administrador?",
+                text: "Esta acción no se puede deshacer.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, eliminar",
+                cancelButtonText: "Cancelar"
+            }).then(result => {
+                if (result.isConfirmed) {
+                    $.post("/UsuariosAdministradores/Eliminar", { id }, res => {
+                        Swal.fire({
+                            icon: res.success ? "success" : "error",
+                            title: res.success ? "Eliminado" : "Error",
+                            text: res.message,
+                            timer: 1800,
+                            showConfirmButton: false
+                        });
+
+                        if (res.success) cargarAdmins();
+                    });
+                }
+            });
+        }
+
+        function editarAdmin(id, usuario, nombreCompleto, correo, rol, estado) {
+            $("#idUsuario").val(id);
+            $("#usuario").val(usuario);
+            $("#nombreCompleto").val(nombreCompleto);
+            $("#correo").val(correo);
+            $("#rol").val(rol);
+            $("#activo").prop("checked", estado === "Activo");
+            $("#modalAdmin").modal("show");
+        }
+
+        // ===========================
+        // 🔐 CAMBIO DE CONTRASEÑA
+        // ===========================
+        function abrirCambio(id) {
+            $("#idCambio").val(id);
+            $("#claveActual").val("");
+            $("#nuevaClave").val("");
+            $("#confirmarClave").val("");
+            $("#modalClave").modal("show");
+        }
+
+        function cambiarClave() {
+            const id = $("#idCambio").val();
+            const claveActual = $("#claveActual").val().trim();
+            const nuevaClave = $("#nuevaClave").val().trim();
+            const confirmarClave = $("#confirmarClave").val().trim();
+
+            if (!claveActual || !nuevaClave || !confirmarClave) {
+                return Swal.fire("Advertencia", "Debe completar todos los campos.", "warning");
+            }
+
+            $.ajax({
+                url: "/UsuariosAdministradores/CambiarClave",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify({
+                    IdUsuario: id,
+                    ClaveActual: claveActual,
+                    NuevaClave: nuevaClave,
+                    ConfirmarClave: confirmarClave
+                }),
+                success: res => {
+                    Swal.fire({
+                        icon: res.success ? "success" : "error",
+                        title: res.success ? "Contraseña cambiada" : "Error",
+                        text: res.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    if (res.success) $("#modalClave").modal("hide");
+                },
+                error: () => Swal.fire("Error", "No se pudo cambiar la contraseña.", "error")
+            });
+        }
+    </script>
+}
